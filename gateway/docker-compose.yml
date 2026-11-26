@@ -49,8 +49,10 @@ services:
     environment:
       IB_HOST: "127.0.0.1"
     healthcheck:
-      # python:slim has no curl either, so the probe is Python.
-      test: ["CMD", "python3", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8080/health',timeout=5).status==200 else 1)"]
+      # python:slim has no curl either, so the probe is Python. It checks the
+      # gateway socket AND the adapter's own /health: probing only one side
+      # reported "healthy" through a 19-hour outage.
+      test: ["CMD", "python3", "-c", "import socket,urllib.request,sys; socket.create_connection(('127.0.0.1',4002),timeout=3).close(); sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8080/health',timeout=5).status==200 else 1)"]
       interval: 30s
       timeout: 10s
       retries: 3

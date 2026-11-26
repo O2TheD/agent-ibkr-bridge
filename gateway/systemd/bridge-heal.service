@@ -1,0 +1,9 @@
+[Unit]
+Description=Recreate the bridge adapter if unhealthy (stale shared netns after a gateway recreate)
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+# Adjust to where you cloned the repo.
+ExecStart=/opt/agent-ibkr-bridge/gateway/systemd/bridge-heal.sh
