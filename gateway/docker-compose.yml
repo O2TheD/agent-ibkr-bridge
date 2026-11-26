@@ -48,6 +48,8 @@ services:
       - ./bridge-data:/data           # halt file lives here
     environment:
       IB_HOST: "127.0.0.1"
+      # Only the FX rates are passed through: the adapter never sees broker credentials.
+      FX_RATES_TO_USD: ${FX_RATES_TO_USD:-}
     healthcheck:
       # python:slim has no curl either, so the probe is Python. It checks the
       # gateway socket AND the adapter's own /health: probing only one side

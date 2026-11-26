@@ -15,23 +15,53 @@ log = logging.getLogger(__name__)
 
 # ── Constants ─────────────────────────────────────────────────────────────────
 
-# KNOWN BUG, NEVER FIXED (found 2026-04-28): these limits are named and documented
-# as USD, but check_order() compares them against equity/cash exactly as IBKR
-# reports them, in the account's BASE currency, with no FX conversion. On a
-# non-USD paper account the floor and buffer were therefore weaker than the
-# agent's written rules claimed. See docs/JOURNEY.md and tests/test_guardrails.py.
-# Fix before any live use: switch the account base currency to USD, or convert.
+# All limits are USD. Account balances arrive in the account's BASE currency and
+# are converted to USD before any comparison (see to_usd). Until 2026-11-26 they
+# were compared raw, which made the rails weaker than written on a non-USD
+# account; that bug ran in production from April to October. See docs/JOURNEY.md.
 EQUITY_FLOOR_USD: float = 70.0
 CASH_BUFFER_PCT: float = 0.10
-CASH_BUFFER_CAP: float = 100.0
+CASH_BUFFER_CAP_USD: float = 100.0
 HALT_FILE: str = os.environ.get("HALT_FILE", "/data/halt.json")
+
+
+class FxRateMissing(ValueError):
+    """No configured rate for a non-USD base currency. Orders are refused."""
+
+
+def fx_rates() -> dict[str, float]:
+    """USD per 1 unit of each currency, from FX_RATES_TO_USD="EUR:1.08,GBP:1.27".
+
+    ponytail: hard, operator-set rates. They drift with the market; the operator
+    refreshes them. Pull a live rate from IBKR if the account is ever large enough
+    for a few percent of drift to matter.
+    """
+    rates: dict[str, float] = {"USD": 1.0}
+    for pair in filter(None, os.environ.get("FX_RATES_TO_USD", "").split(",")):
+        code, _, rate = pair.partition(":")
+        value = float(rate)  # malformed config fails loudly, never silently
+        if value <= 0:
+            raise ValueError(f"FX rate for {code} must be positive, got {value}")
+        rates[code.strip().upper()] = value
+    return rates
+
+
+def to_usd(amount: float, currency: str) -> float:
+    """Convert a base-currency amount to USD. Fails closed: unknown currency raises."""
+    rate = fx_rates().get((currency or "").upper())
+    if rate is None:
+        raise FxRateMissing(
+            f"No FX rate for base currency {currency!r}; set FX_RATES_TO_USD. "
+            "Refusing to compare a USD limit against an unconverted balance."
+        )
+    return amount * rate
 
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
 def cash_buffer(equity_usd: float) -> float:
     """Minimum cash that must remain after any order."""
-    return min(CASH_BUFFER_PCT * equity_usd, CASH_BUFFER_CAP)
+    return min(CASH_BUFFER_PCT * equity_usd, CASH_BUFFER_CAP_USD)
 
 
 def compute_post_trade(
@@ -61,8 +91,17 @@ def check_order(
     price: float,
     equity: float,
     cash: float,
+    currency: str = "USD",
 ) -> Optional[Violation]:
-    """Return None if the order is allowed, or a Violation describing the breach."""
+    """Return None if the order is allowed, or a Violation describing the breach.
+
+    equity and cash are in the account's base `currency`; price is in USD (the
+    adapter only trades USD-quoted stocks). Everything is compared in USD.
+    """
+    try:
+        equity, cash = to_usd(equity, currency), to_usd(cash, currency)
+    except FxRateMissing as exc:
+        return Violation("fx", str(exc))
     post_equity, post_cash = compute_post_trade(side, qty, price, equity, cash)
 
     # Rule 1: equity floor
@@ -80,7 +119,7 @@ def check_order(
         return Violation(
             "buffer",
             f"Post-trade cash ${post_cash:.2f} < required buffer ${buf:.2f} "
-            f"(MIN(10% × ${post_equity:.2f}, ${CASH_BUFFER_CAP:.2f})).",
+            f"(MIN(10% × ${post_equity:.2f}, ${CASH_BUFFER_CAP_USD:.2f})).",
         )
 
     return None

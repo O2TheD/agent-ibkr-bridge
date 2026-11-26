@@ -61,6 +61,10 @@ And make "what monitors depend on this?" part of every migration checklist.
 a non-USD account would have caught it on day one. Money limits need a
 currency attached to them, and so do the tests for them.
 
+The fix that's here now, added after the project ended, is deliberately simple:
+a fixed rate you set yourself, and refuse to trade if it's missing. Failing
+closed matters more than a perfect rate.
+
 ## 6. AI-scaffolded code against niche APIs needs a real-API test on day one
 
 The scaffold looked right and called methods that don't exist. Nothing

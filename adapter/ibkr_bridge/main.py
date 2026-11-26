@@ -168,7 +168,7 @@ async def post_order(req: OrderRequest):
         except Exception as exc:
             raise HTTPException(status_code=503, detail=f"Cannot fetch quote: {exc}")
 
-    violation = check_order(req.side, req.qty, price, equity, cash)
+    violation = check_order(req.side, req.qty, price, equity, cash, acct_data["currency"])
     if violation:
         # Re-check halt (floor check inside check_order may have set it)
         halted2, since2, _ = is_halted()

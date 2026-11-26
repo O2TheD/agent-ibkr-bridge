@@ -42,7 +42,13 @@ The rules said "$70 floor". The code compared 70 to equity as IBKR
 reports it, in the account's **base currency**, which was not USD. The real
 floor was therefore far lower than written, so the rails were looser than
 they read. I noted it and deferred the fix to "before going live". It was
-**never fixed**. `adapter/tests/test_guardrails.py` pins it down.
+**never fixed while the system ran.**
+
+*Fixed for publication on 2026-11-26, after the project ended:* balances are now
+converted to USD at a fixed, operator-set rate before any limit is checked, and a
+non-USD account with no configured rate gets every order refused. This version
+**never ran against IBKR**; it is covered by `adapter/tests/test_guardrails.py`
+only.
 
 ## May 1: 2FA
 
@@ -107,7 +113,7 @@ bigger than that. See LESSONS.
 | Question | Answer |
 |---|---|
 | Did the plumbing work? | Yes, when the laptop was up. Agent → MCP → adapter → IB Gateway → IBKR paper, end to end. |
-| Did the guardrails work? | The halt and buffer logic did what the code says. The code says the wrong thing about currency. |
+| Did the guardrails work? | The halt and buffer logic did what the code said. While it ran, the code compared USD limits to non-USD balances. Fixed afterwards, tested offline only. |
 | Was a trading strategy validated? | **No.** One small paper position, no measured strategy performance. |
 | Uptime? | Not measured over the whole period. At least one ~19 h outage, and an unmonitored stretch from June to October. |
 | Money lost? | None. Paper only. |

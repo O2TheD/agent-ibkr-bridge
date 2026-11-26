@@ -58,7 +58,7 @@ or straight over HTTP.
 
 | Path | What |
 |---|---|
-| `adapter/` | FastAPI service over `ib_async`. `guardrails.py` holds the hard limits. `tests/test_guardrails.py` is a plain-assert check, including the known currency bug. |
+| `adapter/` | FastAPI service over `ib_async`. `guardrails.py` holds the hard limits. `tests/test_guardrails.py` is a plain-assert check, including the currency fix. |
 | `gateway/` | `docker-compose.yml` (IB Gateway + adapter), plus systemd units for the watchdog and the weekly cold restart. |
 | `alarm/` | Outside-in Telegram alarm, run from cron on the agent's VPS. |
 | `mcp/` | Stdio MCP wrapper so an agent harness can call the adapter as tools. |
@@ -89,8 +89,13 @@ ib-gateway-cold-restart.timer`.
 Alarm (on the VPS): see `alarm/env.example`, then `bash alarm/install.sh`.
 MCP: see `mcp/README.md`.
 
-**Before any real money:** fix the currency bug in `adapter/ibkr_bridge/guardrails.py`,
-and don't host the gateway on a single old laptop. Both are explained in the docs.
+**Non-USD account?** Set `FX_RATES_TO_USD` in `gateway/.env` (for example
+`EUR:1.08`). The guardrails convert balances at that fixed rate and refuse
+every order if it's missing. This conversion was added after the project ended
+and has only been tested offline.
+
+**Before any real money:** don't host the gateway on a single old laptop, and
+replace the fixed FX rate with a live one. Both are explained in the docs.
 
 ## How this repo was made
 
