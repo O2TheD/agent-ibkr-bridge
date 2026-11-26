@@ -1,0 +1,18 @@
+# IB Gateway in Docker (gnzsnz/ib-gateway-docker, which bundles IBC for auto-login).
+# Runs on a small x86 box at home; reached by the agent's VPS over Tailscale.
+services:
+  ib-gateway:
+    image: ghcr.io/gnzsnz/ib-gateway:stable
+    container_name: ib-gateway
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      TRADING_MODE: paper
+      READ_ONLY_API: "no"
+      BYPASS_WARNING: "yes"
+      AUTO_RESTART_TIME: "9:00 AM"
+      TIME_ZONE: ${TZ:-Etc/UTC}
+      TWS_ACCEPT_INCOMING: accept
+    ports:
+      - "${HOST_BIND_IP}:4002:4002"   # paper API socket, tailnet only
+      - "127.0.0.1:5900:5900"         # VNC, localhost only
