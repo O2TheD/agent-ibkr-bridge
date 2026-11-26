@@ -10,6 +10,11 @@ services:
     environment:
       TRADING_MODE: paper
       READ_ONLY_API: "no"
+      # 2FA: when the weekly session token expires, IBC waits for a push to the
+      # IBKR Mobile app and re-logs in if the push times out.
+      TWO_FA_HANDLING: "restart"
+      TWOFA_DEVICE: "IBKR Mobile"
+      RELOGIN_AFTER_TWOFA_TIMEOUT: "180"
       BYPASS_WARNING: "yes"
       AUTO_RESTART_TIME: "9:00 AM"
       TIME_ZONE: ${TZ:-Etc/UTC}
@@ -20,6 +25,13 @@ services:
       # The adapter shares this container's network namespace (below), so its
       # port has to be published here, not on the adapter service.
       - "${HOST_BIND_IP}:8080:8080"
+    healthcheck:
+      # The image has no curl; bash's /dev/tcp needs an explicit bash.
+      test: ["CMD", "bash", "-c", "echo > /dev/tcp/127.0.0.1/4002"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 120s
 
   ibkr-bridge:
     build:
@@ -30,8 +42,16 @@ services:
     # which IB Gateway trusts by default. Simpler than the TrustedIPs pipeline.
     network_mode: "service:ib-gateway"
     depends_on:
-      - ib-gateway
+      ib-gateway:
+        condition: service_healthy
     volumes:
       - ./bridge-data:/data           # halt file lives here
     environment:
       IB_HOST: "127.0.0.1"
+    healthcheck:
+      # python:slim has no curl either, so the probe is Python.
+      test: ["CMD", "python3", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8080/health',timeout=5).status==200 else 1)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s

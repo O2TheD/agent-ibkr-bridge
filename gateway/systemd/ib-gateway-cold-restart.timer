@@ -1,0 +1,11 @@
+[Unit]
+Description=Weekly IB Gateway cold restart, Monday morning (host local time)
+Requires=ib-gateway-cold-restart.service
+
+[Timer]
+# Pick a time when you are awake to tap the IBKR Mobile push if one comes.
+OnCalendar=Mon 09:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

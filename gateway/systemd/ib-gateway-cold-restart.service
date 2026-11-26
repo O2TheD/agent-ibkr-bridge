@@ -1,0 +1,11 @@
+[Unit]
+Description=Weekly IB Gateway cold restart (pins any 2FA prompt to a predictable time)
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/docker restart ib-gateway
+# The adapter shares the gateway's network namespace; give the gateway a minute,
+# then restart the adapter so it rejoins it.
+ExecStartPost=/bin/sh -c 'sleep 60 && /usr/bin/docker restart ibkr-bridge'
