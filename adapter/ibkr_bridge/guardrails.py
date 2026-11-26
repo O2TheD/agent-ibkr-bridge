@@ -15,6 +15,12 @@ log = logging.getLogger(__name__)
 
 # ── Constants ─────────────────────────────────────────────────────────────────
 
+# KNOWN BUG, NEVER FIXED (found 2026-04-28): these limits are named and documented
+# as USD, but check_order() compares them against equity/cash exactly as IBKR
+# reports them, in the account's BASE currency, with no FX conversion. On a
+# non-USD paper account the floor and buffer were therefore weaker than the
+# agent's written rules claimed. See docs/JOURNEY.md and tests/test_guardrails.py.
+# Fix before any live use: switch the account base currency to USD, or convert.
 EQUITY_FLOOR_USD: float = 70.0
 CASH_BUFFER_PCT: float = 0.10
 CASH_BUFFER_CAP: float = 100.0
