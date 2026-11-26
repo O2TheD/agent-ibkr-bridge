@@ -1,0 +1,11 @@
+[project]
+name = "ibkr-bridge"
+version = "0.1.0"
+description = "FastAPI adapter that lets an AI agent use IBKR (paper) via ib_async"
+requires-python = ">=3.12"
+dependencies = [
+    "ib-async>=2.1.0",
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.30.0",
+    "pydantic>=2.0.0",
+]

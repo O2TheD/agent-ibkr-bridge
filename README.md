@@ -3,6 +3,7 @@
 Letting a personal AI agent read market data and place paper trades on
 Interactive Brokers (IBKR).
 
-Work in progress. Stage 2: IB Gateway in Docker on a home x86 box, reachable
-over Tailscale. `tools/hello_ib.py` checks that the API socket answers.
-The first broker attempt (Alpaca) is kept in `archive/alpaca/`.
+Work in progress. Stage 3: `adapter/` is a FastAPI service that wraps
+`ib_async` with one HTTP route per action, and puts hard guardrails in front of
+`POST /order`. The agent decides what to trade. The adapter decides whether
+that is allowed.
