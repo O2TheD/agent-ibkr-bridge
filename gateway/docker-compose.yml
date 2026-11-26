@@ -1,5 +1,6 @@
-# IB Gateway in Docker (gnzsnz/ib-gateway-docker, which bundles IBC for auto-login).
-# Runs on a small x86 box at home; reached by the agent's VPS over Tailscale.
+# IB Gateway in Docker (gnzsnz/ib-gateway-docker, which bundles IBC for auto-login)
+# plus the bridge adapter. Runs on a small x86 box at home; reached by the
+# agent's VPS over Tailscale.
 services:
   ib-gateway:
     image: ghcr.io/gnzsnz/ib-gateway:stable
@@ -16,3 +17,21 @@ services:
     ports:
       - "${HOST_BIND_IP}:4002:4002"   # paper API socket, tailnet only
       - "127.0.0.1:5900:5900"         # VNC, localhost only
+      # The adapter shares this container's network namespace (below), so its
+      # port has to be published here, not on the adapter service.
+      - "${HOST_BIND_IP}:8080:8080"
+
+  ibkr-bridge:
+    build:
+      context: ../adapter
+    container_name: ibkr-bridge
+    restart: unless-stopped
+    # Shared network namespace: the adapter reaches the gateway on 127.0.0.1,
+    # which IB Gateway trusts by default. Simpler than the TrustedIPs pipeline.
+    network_mode: "service:ib-gateway"
+    depends_on:
+      - ib-gateway
+    volumes:
+      - ./bridge-data:/data           # halt file lives here
+    environment:
+      IB_HOST: "127.0.0.1"
